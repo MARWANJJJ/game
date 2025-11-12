@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اللعبة المستحيلة</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // أيقونات بسيطة بدل lucide-react
+        const AlertCircle = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+        );
+
+        const Zap = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+        );
+
+        function ImpossibleGame() {
+            const [stage, setStage] = useState(1);
+            const [attempts, setAttempts] = useState(0);
+            const [playerName, setPlayerName] = useState('');
+            const [showNameInput, setShowNameInput] = useState(true);
+            const [gameOver, setGameOver] = useState(false);
+            const [won, setWon] = useState(false);
+            const [message, setMessage] = useState('');
+            
+            const [buttonPos, setButtonPos] = useState({ x: 50, y: 50 });
+            const moveTimerRef = useRef(null);
+            
+            const [countdown, setCountdown] = useState(2);
+            const [showButton, setShowButton] = useState(false);
+            const [buttonClicked, setButtonClicked] = useState(false);
+            const timerRef = useRef(null);
+            
+            const [mouseInside, setMouseInside] = useState(false);
+            const [holdTime, setHoldTime] = useState(0);
+            const holdTimerRef = useRef(null);
+            
+            const [correctNumber, setCorrectNumber] = useState(Math.floor(Math.random() * 9) + 1);
+            const [numberTimer, setNumberTimer] = useState(5);
+            
+            const [multiButtonPos, setMultiButtonPos] = useState({ x: 50, y: 50 });
+            const [clicks, setClicks] = useState(0);
+            
+            const [timingBar, setTimingBar] = useState(0);
+            const [timingDirection, setTimingDirection] = useState(1);
+            
+            const [dontClickTimer, setDontClickTimer] = useState(3);
+            
+            const colors = ['red', 'blue', 'green', 'yellow'];
+            const [correctColor, setCorrectColor] = useState(colors[Math.floor(Math.random() * colors.length)]);
+            const [colorTimer, setColorTimer] = useState(4);
+            
+            const [mazeMousePos, setMazeMousePos] = useState({ x: 0, y: 0 });
+            const [mazeProgress, setMazeProgress] = useState(0);
+            
+            const [finalTimer, setFinalTimer] = useState(2);
+
+            const resetGame = () => {
+                clearTimeout(timerRef.current);
+                clearInterval(moveTimerRef.current);
+                clearInterval(holdTimerRef.current);
+                setStage(1);
+                setAttempts(0);
+                setGameOver(false);
+                setWon(false);
+                setMessage('');
+                setCountdown(2);
+                setShowButton(false);
+                setButtonClicked(false);
+                setMouseInside(false);
+                setHoldTime(0);
+                setCorrectNumber(Math.floor(Math.random() * 9) + 1);
+                setNumberTimer(5);
+                setClicks(0);
+                setTimingBar(0);
+                setTimingDirection(1);
+                setDontClickTimer(3);
+                setCorrectColor(colors[Math.floor(Math.random() * colors.length)]);
+                setColorTimer(4);
+                setMazeProgress(0);
+                setFinalTimer(2);
+                setShowNameInput(false);
+            };
+
+            const fail = (msg) => {
+                clearTimeout(timerRef.current);
+                clearInterval(moveTimerRef.current);
+                clearInterval(holdTimerRef.current);
+                setGameOver(true);
+                setMessage(msg);
+                setAttempts(prev => prev + 1);
+            };
+
+            useEffect(() => {
+                if (stage === 1 && !gameOver) {
+                    moveTimerRef.current = setInterval(() => {
+                        setButtonPos({
+                            x: Math.random() * 75,
+                            y: Math.random() * 75
+                        });
+                    }, 800);
+                }
+                return () => clearInterval(moveTimerRef.current);
+            }, [stage, gameOver]);
+
+            const handleStage1Click = () => {
+                clearInterval(moveTimerRef.current);
+                setStage(2);
+                setMessage('');
+            };
+
+            useEffect(() => {
+                if (stage === 2 && !gameOver && !buttonClicked) {
+                    if (countdown > 0) {
+                        timerRef.current = setTimeout(() => {
+                            setCountdown(prev => prev - 1);
+                        }, 800);
+                    } else if (countdown === 0 && !showButton) {
+                        const randomDelay = Math.random() * 2000 + 1000;
+                        timerRef.current = setTimeout(() => {
+                            setShowButton(true);
+                            timerRef.current = setTimeout(() => {
+                                if (!buttonClicked) {
+                                    fail('بطيء جداً! ⚡');
+                                }
+                            }, 3000);
+                        }, randomDelay);
+                    }
+                }
+                return () => clearTimeout(timerRef.current);
+            }, [stage, countdown, showButton, gameOver, buttonClicked]);
+
+            const handleStage2Click = () => {
+                setButtonClicked(true);
+                setShowButton(false);
+                clearTimeout(timerRef.current);
+                setTimeout(() => {
+                    setStage(3);
+                }, 100);
+            };
+
+            useEffect(() => {
+                if (stage === 3 && mouseInside && !gameOver) {
+                    holdTimerRef.current = setInterval(() => {
+                        setHoldTime(prev => {
+                            if (prev >= 0.9) {
+                                clearInterval(holdTimerRef.current);
+                                setStage(4);
+                                setHoldTime(0);
+                                return 0;
+                            }
+                            return prev + 0.1;
+                        });
+                    }, 100);
+                } else {
+                    if (holdTimerRef.current) {
+                        clearInterval(holdTimerRef.current);
+                    }
+                    if (stage === 3 && holdTime > 0.2 && holdTime < 1 && !mouseInside && !gameOver) {
+                        setHoldTime(0);
+                        fail('تحركت! 😈');
+                    }
+                }
+                return () => clearInterval(holdTimerRef.current);
+            }, [stage, mouseInside, gameOver, holdTime]);
+
+            useEffect(() => {
+                if (stage === 4 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setNumberTimer(prev => {
+                            if (prev <= 0.1) {
+                                fail('انتهى الوقت! ⏱️');
+                                return 0;
+                            }
+                            return prev - 0.1;
+                        });
+                    }, 100);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver]);
+
+            const handleNumberClick = (num) => {
+                if (num === correctNumber) {
+                    setStage(5);
+                    setNumberTimer(1.5);
+                } else {
+                    fail('رقم خاطئ! 🔢');
+                }
+            };
+
+            useEffect(() => {
+                if (stage === 5 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setMultiButtonPos({
+                            x: Math.random() * 75,
+                            y: Math.random() * 75
+                        });
+                    }, 600);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver]);
+
+            const handleMultiButtonClick = () => {
+                const newClicks = clicks + 1;
+                setClicks(newClicks);
+                if (newClicks >= 5) {
+                    setStage(6);
+                    setClicks(0);
+                }
+            };
+
+            useEffect(() => {
+                if (stage === 6 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setTimingBar(prev => {
+                            const newVal = prev + (timingDirection * 2);
+                            if (newVal >= 100 || newVal <= 0) {
+                                setTimingDirection(prev => prev * -1);
+                            }
+                            return Math.max(0, Math.min(100, newVal));
+                        });
+                    }, 50);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver, timingDirection]);
+
+            const handleTimingClick = () => {
+                if (timingBar >= 40 && timingBar <= 60) {
+                    setStage(7);
+                    setTimingBar(0);
+                } else {
+                    fail('توقيت خاطئ! 🎯');
+                }
+            };
+
+            useEffect(() => {
+                if (stage === 7 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setDontClickTimer(prev => {
+                            if (prev <= 0.1) {
+                                setStage(8);
+                                return 2;
+                            }
+                            return prev - 0.1;
+                        });
+                    }, 100);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver]);
+
+            const handleDontClick = () => {
+                fail('قلنا لا تضغط! 🤦‍♂️');
+            };
+
+            useEffect(() => {
+                if (stage === 8 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setColorTimer(prev => {
+                            if (prev <= 0.1) {
+                                fail('انتهى الوقت! 🎨');
+                                return 0;
+                            }
+                            return prev - 0.1;
+                        });
+                    }, 100);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver]);
+
+            const handleColorClick = (color) => {
+                if (color === correctColor) {
+                    setStage(9);
+                    setColorTimer(1.5);
+                } else {
+                    fail('لون خاطئ! 🎨');
+                }
+            };
+
+            const handleMazeMove = (e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                
+                setMazeMousePos({ x, y });
+                
+                if (y > 20 && y < 80 && x > 10 && x < 30) {
+                    setMazeProgress(prev => {
+                        const newProg = prev + 1;
+                        if (newProg >= 100) {
+                            setStage(10);
+                            return 0;
+                        }
+                        return newProg;
+                    });
+                } else if (mazeProgress > 0) {
+                    fail('خرجت من المسار! 🧩');
+                }
+            };
+
+            useEffect(() => {
+                if (stage === 10 && !gameOver) {
+                    const timer = setInterval(() => {
+                        setFinalTimer(prev => {
+                            if (prev <= 0.01) {
+                                fail('انتهى الوقت! ⚡');
+                                return 0;
+                            }
+                            return prev - 0.01;
+                        });
+                    }, 50);
+                    return () => clearInterval(timer);
+                }
+            }, [stage, gameOver]);
+
+            const handleFinalClick = () => {
+                setWon(true);
+                setGameOver(true);
+                setMessage('مستحيل! فزت! 🏆');
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-red-900 via-purple-900 to-black flex items-center justify-center p-4">
+                    <div className="max-w-3xl w-full bg-gray-900 rounded-lg shadow-2xl p-6 border-4 border-red-600">
+                        
+                        {showNameInput ? (
+                            <div className="text-center py-12">
+                                <h1 className="text-4xl font-bold text-red-500 mb-6 flex items-center justify-center gap-2">
+                                    <Zap className="w-10 h-10" />
+                                    اللعبة المستحيلة
+                                    <Zap className="w-10 h-10" />
+                                </h1>
+                                <p className="text-gray-300 mb-8 text-xl">مرحباً بك في نسخة الجحيم! 😈</p>
+                                <div className="max-w-md mx-auto">
+                                    <input
+                                        type="text"
+                                        value={playerName}
+                                        onChange={(e) => setPlayerName(e.target.value)}
+                                        placeholder="أدخل اسمك هنا"
+                                        className="w-full px-6 py-4 rounded-lg bg-gray-800 text-white border-2 border-red-600 focus:border-red-400 outline-none text-xl text-center mb-4"
+                                        onKeyPress={(e) => {
+                                            if (e.key === 'Enter' && playerName.trim()) {
+                                                setShowNameInput(false);
+                                            }
+                                        }}
+                                    />
+                                    <button
+                                        onClick={() => {
+                                            if (playerName.trim()) {
+                                                setShowNameInput(false);
+                                            }
+                                        }}
+                                        disabled={!playerName.trim()}
+                                        className={`px-8 py-4 rounded-lg font-bold text-xl ${
+                                            playerName.trim()
+                                                ? 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
+                                                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                                        }`}
+                                    >
+                                        ابدأ اللعبة! 🔥
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="text-center mb-6">
+                                    <h1 className="text-3xl font-bold text-red-500 mb-2 flex items-center justify-center gap-2">
+                                        <Zap className="w-8 h-8" />
+                                        مرحباً {playerName}! 👋
+                                        <Zap className="w-8 h-8" />
+                                    </h1>
+                                    <p className="text-gray-400">المحاولات: {attempts} | المرحلة: {stage}/10</p>
+                                </div>
+
+                                {!gameOver && (
+                                    <div className="mb-4">
+                                        <div className="flex justify-center gap-1 flex-wrap">
+                                            {[...Array(10)].map((_, i) => (
+                                                <div
+                                                    key={i}
+                                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${
+                                                        stage > i + 1 ? 'bg-green-600' : stage === i + 1 ? 'bg-red-600 animate-pulse' : 'bg-gray-700'
+                                                    }`}
+                                                >
+                                                    {i + 1}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 1 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700">
+                                        <div className="absolute top-2 left-0 right-0 text-center text-white font-bold">
+                                            المرحلة 1: اضغط على الزر المتحرك!
+                                        </div>
+                                        <button
+                                            onClick={handleStage1Click}
+                                            style={{
+                                                position: 'absolute',
+                                                left: `${buttonPos.x}%`,
+                                                top: `${buttonPos.y}%`,
+                                                transition: 'all 0.3s ease'
+                                            }}
+                                            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold text-sm"
+                                        >
+                                            اضغط!
+                                        </button>
+                                    </div>
+                                )}
+
+                                {stage === 2 && !gameOver && !buttonClicked && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white text-xl mb-4">المرحلة 2: اضغط بسرعة البرق!</p>
+                                            {countdown > 0 && (
+                                                <div className="text-5xl font-bold text-yellow-500 animate-pulse">{countdown}</div>
+                                            )}
+                                            {countdown === 0 && !showButton && (
+                                                <p className="text-lg text-gray-400">انتظر...</p>
+                                            )}
+                                            {showButton && (
+                                                <button
+                                                    onClick={handleStage2Click}
+                                                    className="bg-yellow-500 text-black px-6 py-3 rounded-lg font-bold text-xl animate-pulse"
+                                                >
+                                                    الآن!
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 3 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white mb-4">المرحلة 3: ثبت لمدة ثانية واحدة!</p>
+                                            <div
+                                                onMouseEnter={() => setMouseInside(true)}
+                                                onMouseLeave={() => setMouseInside(false)}
+                                                className="w-24 h-24 border-4 border-green-500 mx-auto bg-gray-700 flex items-center justify-center cursor-crosshair"
+                                            >
+                                                <span className="text-2xl font-bold text-green-400">{holdTime.toFixed(1)}s</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 4 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white mb-2">المرحلة 4: اختر الرقم {correctNumber}</p>
+                                            <p className="text-red-400 text-sm mb-4">{numberTimer.toFixed(1)}s</p>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {[...Array(9)].map((_, i) => (
+                                                    <button
+                                                        key={i}
+                                                        onClick={() => handleNumberClick(i + 1)}
+                                                        className="bg-blue-600 hover:bg-blue-700 text-white w-16 h-16 rounded-lg font-bold text-xl"
+                                                    >
+                                                        {i + 1}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 5 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700">
+                                        <div className="absolute top-2 left-0 right-0 text-center text-white font-bold">
+                                            المرحلة 5: اضغط 5 مرات! ({clicks}/5)
+                                        </div>
+                                        <button
+                                            onClick={handleMultiButtonClick}
+                                            style={{
+                                                position: 'absolute',
+                                                left: `${multiButtonPos.x}%`,
+                                                top: `${multiButtonPos.y}%`,
+                                                transition: 'all 0.25s ease'
+                                            }}
+                                            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-bold"
+                                        >
+                                            اضغط!
+                                        </button>
+                                    </div>
+                                )}
+
+                                {stage === 6 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center w-full px-8">
+                                            <p className="text-white mb-4">المرحلة 6: اضغط عند المنتصف!</p>
+                                            <div className="relative w-full h-8 bg-gray-700 rounded-full mb-4">
+                                                <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-green-500"></div>
+                                                <div
+                                                    className="absolute top-0 bottom-0 w-4 bg-red-500 rounded-full transition-all"
+                                                    style={{ left: `${timingBar}%`, transform: 'translateX(-50%)' }}
+                                                ></div>
+                                            </div>
+                                            <button
+                                                onClick={handleTimingClick}
+                                                className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold"
+                                            >
+                                                اضغط الآن!
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 7 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white text-2xl mb-4">المرحلة 7: لا تضغط!</p>
+                                            <p className="text-yellow-400 text-4xl font-bold mb-6">{dontClickTimer.toFixed(1)}s</p>
+                                            <button
+                                                onClick={handleDontClick}
+                                                className="bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-lg font-bold text-xl animate-pulse"
+                                            >
+                                                لا تضغط هنا!!!
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 8 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white mb-2">المرحلة 8: اختر اللون {correctColor === 'red' ? 'الأحمر' : correctColor === 'blue' ? 'الأزرق' : correctColor === 'green' ? 'الأخضر' : 'الأصفر'}</p>
+                                            <p className="text-red-400 text-sm mb-4">{colorTimer.toFixed(1)}s</p>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {colors.map(color => (
+                                                    <button
+                                                        key={color}
+                                                        onClick={() => handleColorClick(color)}
+                                                        className={`w-20 h-20 rounded-lg font-bold ${
+                                                            color === 'red' ? 'bg-red-600' :
+                                                            color === 'blue' ? 'bg-blue-600' :
+                                                            color === 'green' ? 'bg-green-600' :
+                                                            'bg-yellow-500'
+                                                        }`}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 9 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center w-full px-4">
+                                            <p className="text-white mb-2">المرحلة 9: تتبع المسار الأخضر!</p>
+                                            <div className="w-full h-4 bg-gray-700 rounded-full mb-4">
+                                                <div className="h-full bg-green-500 rounded-full" style={{ width: `${mazeProgress}%` }}></div>
+                                            </div>
+                                            <div
+                                                onMouseMove={handleMazeMove}
+                                                className="relative w-full h-48 bg-gray-900 rounded-lg border-2 border-gray-600"
+                                            >
+                                                <div className="absolute left-[10%] top-0 bottom-0 w-[20%] bg-green-900 opacity-30"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {stage === 10 && !gameOver && (
+                                    <div className="relative h-80 bg-gray-800 rounded-lg border-2 border-gray-700 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-white text-2xl mb-4">المرحلة 10: اضغط فوراً!</p>
+                                            <p className="text-red-400 text-xl mb-6">{finalTimer.toFixed(2)}s</p>
+                                            <button
+                                                onClick={handleFinalClick}
+                                                className="bg-gradient-to-r from-red-600 to-purple-600 hover:from-red-700 hover:to-purple-700 text-white px-12 py-6 rounded-lg font-bold text-2xl animate-pulse shadow-lg"
+                                            >
+                                                اضغط الآن!
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {gameOver && (
+                                    <div className="text-center">
+                                        <AlertCircle className={`w-20 h-20 mx-auto mb-4 ${won ? 'text-green-500' : 'text-red-500'}`} />
+                                        <h2 className={`text-3xl font-bold mb-4 ${won ? 'text-green-500' : 'text-red-500'}`}>
+                                            {message}
+                                        </h2>
+                                        {won && (
+                                            <p className="text-yellow-400 text-xl mb-6">
+                                                أنت أسطورة! 🏆 فقط 0.01% يستطيعون الفوز!
+                                            </p>
+                                        )}
+                                        <button
+                                            onClick={resetGame}
+                                            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2 mx-auto"
+                                        >
+                                            <RotateCcw className="w-5 h-5" />
+                                            حاول مرة أخرى
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div className="mt-4 text-center text-gray-500 text-xs">
+                                    تحذير: هذه اللعبة قد تسبب إحباطاً شديداً 😈
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<ImpossibleGame />, document.getElementById('root'));
+    </script>
+</body>
+</html>
